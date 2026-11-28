@@ -76,7 +76,7 @@ body {
   margin-block: 1rem;
 }
 
-#popup-body pre {
+#document pre {
   width: 100%;
   max-width: 100%;
   overflow-x: auto;
@@ -90,7 +90,7 @@ body {
   line-height: 1.5;
 }
 
-#popup-body pre code {
+#document pre code {
   color: inherit;
   font-family: var(--bs-font-monospace);
   white-space: pre;
