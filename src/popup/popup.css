@@ -129,7 +129,8 @@ body {
 
 #theme-button,
 #settings-button,
-#more-button {
+#share-button,
+#new-tab-button {
   width: 28px;
   height: 28px;
   background: transparent;
@@ -142,7 +143,8 @@ body {
 
 #theme-button:hover,
 #settings-button:hover,
-#more-button:hover {
+#share-button:hover,
+#new-tab-button:hover {
   background-color: rgba(0, 0, 0, 0.04);
 }
 
@@ -162,7 +164,7 @@ body {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
-#more-menu {
+#share-menu {
   position: absolute;
   top: 36px;
   right: 0;
@@ -171,8 +173,7 @@ body {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
-#more-menu .share-option,
-#more-menu .more-option,
+#share-menu .share-option,
 #settings-menu .settings-option {
   border: none;
   background: transparent;
@@ -182,14 +183,12 @@ body {
   transition: background-color 0.15s ease;
 }
 
-#more-menu .share-option:hover,
-#more-menu .more-option:hover,
+#share-menu .share-option:hover,
 #settings-menu .settings-option:hover {
   background-color: rgba(0, 0, 0, 0.06);
 }
 
-[data-bs-theme="dark"] #more-menu .share-option:hover,
-[data-bs-theme="dark"] #more-menu .more-option:hover,
+[data-bs-theme="dark"] #share-menu .share-option:hover,
 [data-bs-theme="dark"] #settings-menu .settings-option:hover {
   background-color: rgba(255, 255, 255, 0.1);
 }

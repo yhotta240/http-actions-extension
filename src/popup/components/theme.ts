@@ -82,8 +82,8 @@ export function setupThemeMenu(onChange: (theme: Theme) => void): void {
 
   document.addEventListener("click", () => menu.classList.add("d-none"));
 
-  const moreButton = document.getElementById("more-button");
-  moreButton?.addEventListener("click", () => {
+  const shareButton = document.getElementById("share-button");
+  shareButton?.addEventListener("click", () => {
     menu.classList.add("d-none");
   });
 }

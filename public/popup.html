@@ -64,22 +64,14 @@
           </div>
         </div>
 
-        <!-- その他メニュー -->
+        <!-- シェア -->
         <div class="position-relative">
-          <button type="button" class="btn btn-sm p-1 d-flex justify-content-center align-items-center" id="more-button"
-            aria-label="その他" title="その他">
-            <i class="bi bi-three-dots-vertical" style="font-size: 16px; line-height: 1;"></i>
+          <button type="button" class="btn btn-sm p-1 d-flex justify-content-center align-items-center" id="share-button"
+            aria-label="シェア" title="シェア">
+            <i class="bi bi-share" style="font-size: 16px; line-height: 1;"></i>
           </button>
-          <div id="more-menu" class="card p-2 d-none position-absolute">
+          <div id="share-menu" class="card p-2 d-none position-absolute">
             <div class="d-flex flex-column gap-1">
-              <!-- 新しいタブで開く -->
-              <button type="button" class="btn btn-sm more-option d-flex align-items-center gap-2 text-start"
-                id="new-tab-button" title="新しいタブで開く">
-                <i class="bi bi-box-arrow-up-right" style="font-size: 16px;"></i>
-                <span class="small">新しいタブで開く</span>
-              </button>
-              <hr class="my-1">
-              <!-- シェア -->
               <div class="px-2 py-1">
                 <span class="small text-muted">シェア</span>
               </div>
@@ -101,6 +93,12 @@
             </div>
           </div>
         </div>
+
+        <!-- 新しいタブで開く -->
+        <button type="button" class="btn btn-sm p-1 d-flex justify-content-center align-items-center"
+          id="new-tab-button" aria-label="新しいタブで開く" title="新しいタブで開く">
+          <i class="bi bi-box-arrow-up-right" style="font-size: 16px; line-height: 1;"></i>
+        </button>
       </div>
     </div>
   </div>
