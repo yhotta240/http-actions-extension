@@ -73,18 +73,20 @@ Rawモードでは，JSONやプレーンテキストをそのまま入力でき�
 
 ## 利用できるプレースホルダー
 
-- `{{page.url}}`: 現在のページURL
-- `{{page.title}}`: ページタイトル
-- `{{page.domain}}`: ページのドメイン
-- `{{page.selection}}`: 選択テキスト
-- `{{link.url}}`: 対象リンクのURL
-- `{{image.url}}`: 対象画像のURL
-- `{{video.url}}`: 対象動画のURL
-- `{{video.directUrl}}`: blob URLではない動画の配信候補URL（複数ある場合は最後に取得した候補）
-- `{{audio.url}}`: 対象音声のURL
-- `{{audio.directUrl}}`: blob URLではない音声の配信候補URL（複数ある場合は最後に取得した候補）
-- `{{var.キー名}}`: ユーザー定義変数
-- `{{secret.キー名}}`: シークレット
+| プレースホルダー | 説明 |
+| --- | --- |
+| `{{page.url}}` | 現在のページURL |
+| `{{page.title}}` | ページタイトル |
+| `{{page.domain}}` | ページのドメイン |
+| `{{page.selection}}` | 選択テキスト |
+| `{{link.url}}` | 対象リンクのURL |
+| `{{image.url}}` | 対象画像のURL |
+| `{{video.url}}` | 対象動画のURL |
+| `{{video.directUrl}}` | blob URLではない動画の配信候補URL（複数ある場合は最後に取得した候補） |
+| `{{audio.url}}` | 対象音声のURL |
+| `{{audio.directUrl}}` | blob URLではない音声の配信候補URL（複数ある場合は最後に取得した候補） |
+| `{{var.キー名}}` | ユーザー定義変数 |
+| `{{secret.キー名}}` | シークレット |
 
 変数とシークレットのキーには，英数字，日本語などの文字，`_`，`-`，`.`を使用できます．空白やその他の記号は使用できません．
 
