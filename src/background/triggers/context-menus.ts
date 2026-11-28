@@ -241,7 +241,7 @@ export async function updateContextMenus(): Promise<void> {
       await createMenuItem({
         id: `action_${action.id}`,
         parentId: ROOT_MENU_ID,
-        title: `${action.method} ${action.name}`,
+        title: action.name,
         contexts: actionContexts.map(mapContextToChrome) as ChromeContextTypes,
       });
       regularMenuContexts.set(`action_${action.id}`, actionContexts);
@@ -254,7 +254,7 @@ export async function updateContextMenus(): Promise<void> {
       await createMenuItem({
         id: `action_${action.id}`,
         parentId: ROOT_MENU_ID,
-        title: `${action.method} ${action.name}`,
+        title: action.name,
         contexts,
         visible: true,
       });

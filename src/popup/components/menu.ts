@@ -5,9 +5,9 @@ import { logError } from "../../utils/logger";
  * メニューボタンの挙動を設定する
  */
 export function setupHeaderMenus(): void {
-  const moreButton = document.getElementById("more-button");
-  const moreMenu = document.getElementById("more-menu");
   const themeButton = document.getElementById("theme-button");
+  const shareButton = document.getElementById("share-button");
+  const shareMenu = document.getElementById("share-menu");
   const newTabButton = document.getElementById("new-tab-button");
   const settingsButton = document.getElementById("settings-button");
   const settingsMenu = document.getElementById("settings-menu");
@@ -15,18 +15,16 @@ export function setupHeaderMenus(): void {
   const importButton = document.getElementById("import-data-button");
   const importInput = document.getElementById("import-data-input") as HTMLInputElement | null;
 
-  if (!moreButton || !moreMenu) return;
-
-  moreButton.addEventListener("click", (e) => {
+  shareButton?.addEventListener("click", (e) => {
     e.stopPropagation();
     settingsMenu?.classList.add("d-none");
-    moreMenu.classList.toggle("d-none");
+    shareMenu?.classList.toggle("d-none");
   });
 
   document.addEventListener("click", (e) => {
     const target = e.target as Node;
-    if (!moreMenu.contains(target) && !moreButton.contains(target)) {
-      moreMenu.classList.add("d-none");
+    if (shareMenu && shareButton && !shareMenu.contains(target) && !shareButton.contains(target)) {
+      shareMenu.classList.add("d-none");
     }
     if (settingsMenu && !settingsMenu.contains(target) && !settingsButton?.contains(target)) {
       settingsMenu.classList.add("d-none");
@@ -34,19 +32,19 @@ export function setupHeaderMenus(): void {
   });
 
   themeButton?.addEventListener("click", () => {
-    moreMenu.classList.add("d-none");
+    shareMenu?.classList.add("d-none");
     settingsMenu?.classList.add("d-none");
   });
 
   settingsButton?.addEventListener("click", (e) => {
     e.stopPropagation();
-    moreMenu.classList.add("d-none");
+    shareMenu?.classList.add("d-none");
     settingsMenu?.classList.toggle("d-none");
   });
 
   newTabButton?.addEventListener("click", () => {
     chrome.tabs.create({ url: "popup.html" });
-    moreMenu.classList.add("d-none");
+    shareMenu?.classList.add("d-none");
   });
 
   exportButton?.addEventListener("click", async () => {

@@ -45,10 +45,10 @@ async function executeShare(platform: SharePlatform, config: ShareConfig): Promi
  * シェア機能の初期化
  */
 export function initShareMenu(onShare?: (platform: SharePlatform, success: boolean) => void): void {
-  const moreMenu = document.getElementById("more-menu");
+  const shareMenu = document.getElementById("share-menu");
   const shareOptions = document.querySelectorAll(".share-option");
 
-  if (!moreMenu) return;
+  if (!shareMenu) return;
 
   // 各シェアオプションのクリック処理
   shareOptions.forEach((option) => {
