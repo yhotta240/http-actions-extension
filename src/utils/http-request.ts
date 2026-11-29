@@ -39,7 +39,7 @@ export function parseHttpRequest(
   let url = request[2];
   if (url.startsWith("/")) {
     const host = headers.get("host")?.[1];
-    if (!host || /[/\\@?#\s]/.test(host)) {
+    if (!host || /[/\\@?#\s]/.test(host.replace(/\{\{\s*[\p{L}\p{N}_.-]+\s*\}\}/gu, ""))) {
       throw new Error("パスを指定する場合は有効なHostヘッダーが必要です");
     }
     url = `https://${host}${url}`;
