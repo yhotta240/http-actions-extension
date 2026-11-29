@@ -1,5 +1,6 @@
 import type { ActionInput, HttpAction, HttpMethod } from "../../types/actions";
 import { validateActionInputDefinitions } from "../../utils/action-inputs";
+import { parseHttpRequest } from "../../utils/http-request";
 import { getActions, getSecrets, getVariables, setActions } from "../../utils/storage";
 import { validateTriggers } from "../../utils/triggers";
 import { setupTriggerEditor } from "./trigger-editor";
@@ -60,10 +61,25 @@ export function setupActionEditor(
           <span class="badge rounded-pill text-bg-primary" id="editor-mode-badge">新規</span>
           <h6 class="m-0 fw-bold" id="editor-title">新規アクション作成</h6>
         </div>
-        <button type="button" class="btn btn-sm btn-outline-secondary d-none" id="btn-cancel-edit">
-          新規作成に戻る
-        </button>
+        <div class="d-flex align-items-center gap-1">
+          <button type="button" class="btn btn-sm btn-outline-secondary d-none" id="btn-cancel-edit">
+            新規作成に戻る
+          </button>
+          <button type="button" class="icon-action-btn" id="btn-toggle-http-import"
+            title="HTTP形式から入力" aria-label="HTTP形式から入力" aria-controls="http-import-form" aria-expanded="false">
+            <i class="bi bi-code-slash" aria-hidden="true"></i>
+          </button>
+        </div>
       </div>
+
+      <form id="http-import-form" method="post" aria-labelledby="http-import-label" hidden>
+        <label id="http-import-label" for="http-import-text" class="form-label small fw-semibold mb-1">HTTPリクエスト</label>
+        <textarea id="http-import-text" name="request" class="form-control form-control-sm font-monospace" rows="8"
+          placeholder="GET https://api.example.com/items HTTP/1.1" aria-describedby="http-import-help"
+          autocomplete="off" spellcheck="false" required></textarea>
+        <div class="form-text" id="http-import-help">URLまたはパスとHostを指定します。パス指定時はHTTPSを使います。</div>
+        <button type="submit" class="btn btn-sm btn-primary mt-2">フォームに反映</button>
+      </form>
 
       <form id="action-form">
         <div class="mb-2">
@@ -195,6 +211,11 @@ export function setupActionEditor(
   `;
 
   const form = container.querySelector("#action-form") as HTMLFormElement;
+  const httpImportForm = container.querySelector("#http-import-form") as HTMLFormElement;
+  const httpImportText = container.querySelector("#http-import-text") as HTMLTextAreaElement;
+  const btnToggleHttpImport = container.querySelector(
+    "#btn-toggle-http-import",
+  ) as HTMLButtonElement;
   const editorCard = container.querySelector("#action-editor-card") as HTMLElement;
   const editorModeBadge = container.querySelector("#editor-mode-badge") as HTMLElement;
   const editorTitle = container.querySelector("#editor-title") as HTMLElement;
@@ -428,14 +449,37 @@ export function setupActionEditor(
     createActionInputRow();
   });
 
-  // Toggle method-based body display
-  selectMethod.addEventListener("change", () => {
-    if (selectMethod.value === "GET") {
-      bodyContainer.classList.add("opacity-50");
-    } else {
-      bodyContainer.classList.remove("opacity-50");
-    }
+  const setHttpImportOpen = (open: boolean) => {
+    httpImportForm.hidden = !open;
+    form.hidden = open;
+    btnToggleHttpImport.setAttribute("aria-expanded", String(open));
+  };
+
+  const clearHttpImport = () => {
+    httpImportForm.reset();
+    httpImportText.setCustomValidity("");
+    setHttpImportOpen(false);
+  };
+
+  btnToggleHttpImport.addEventListener("click", () => {
+    const open = !form.hidden;
+    setHttpImportOpen(open);
+    if (open) httpImportText.focus();
   });
+  httpImportText.addEventListener("input", () => httpImportText.setCustomValidity(""));
+
+  const updateBodyVisibility = () => {
+    bodyContainer.classList.toggle("opacity-50", selectMethod.value === "GET");
+  };
+  selectMethod.addEventListener("change", updateBodyVisibility);
+
+  const setBodyMode = (mode: "kv" | "raw") => {
+    bodyMode = mode;
+    radioBodyKv.checked = mode === "kv";
+    radioBodyRaw.checked = mode === "raw";
+    bodyKvPanel.classList.toggle("d-none", mode !== "kv");
+    bodyRawPanel.classList.toggle("d-none", mode !== "raw");
+  };
 
   // Sync functions
   const syncKvToRaw = () => {
@@ -471,7 +515,6 @@ export function setupActionEditor(
   // Switch Body Mode (KV vs Raw)
   radioBodyKv.addEventListener("change", () => {
     if (radioBodyKv.checked) {
-      bodyMode = "kv";
       // Sync from Raw to KV
       const parsedSuccessfully = syncRawToKv();
       if (!parsedSuccessfully && inputBodyRaw.value.trim()) {
@@ -481,22 +524,18 @@ export function setupActionEditor(
         );
         if (keepRaw) {
           radioBodyRaw.checked = true;
-          bodyMode = "raw";
           return;
         }
       }
-      bodyKvPanel.classList.remove("d-none");
-      bodyRawPanel.classList.add("d-none");
+      setBodyMode("kv");
     }
   });
 
   radioBodyRaw.addEventListener("change", () => {
     if (radioBodyRaw.checked) {
-      bodyMode = "raw";
       // Sync from KV to Raw
       syncKvToRaw();
-      bodyKvPanel.classList.add("d-none");
-      bodyRawPanel.classList.remove("d-none");
+      setBodyMode("raw");
     }
   });
 
@@ -652,6 +691,33 @@ export function setupActionEditor(
     }
   });
 
+  httpImportForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+
+    let request: ReturnType<typeof parseHttpRequest>;
+    try {
+      request = parseHttpRequest(httpImportText.value);
+    } catch (error) {
+      httpImportText.setCustomValidity(
+        error instanceof Error ? error.message : "解析に失敗しました",
+      );
+      httpImportText.reportValidity();
+      return;
+    }
+
+    selectMethod.value = request.method;
+    inputUrl.value = request.url;
+    headersContainer.replaceChildren();
+    for (const [key, value] of Object.entries(request.headers)) createHeaderRow(key, value);
+    inputBodyRaw.value = request.body;
+    bodyKvRowsContainer.replaceChildren();
+    setBodyMode("raw");
+    updateBodyVisibility();
+
+    clearHttpImport();
+    inputName.focus();
+  });
+
   // ----------------
   // Form Reset
   // ----------------
@@ -663,6 +729,7 @@ export function setupActionEditor(
     btnDelete.classList.add("d-none");
     btnDuplicate.classList.add("d-none");
     form.reset();
+    clearHttpImport();
 
     headersContainer.innerHTML = "";
     createHeaderRow("Content-Type", "application/json");
@@ -682,10 +749,8 @@ export function setupActionEditor(
     );
     inputTimeoutMs.value = "";
 
-    radioBodyKv.checked = true;
-    bodyMode = "kv";
-    bodyKvPanel.classList.remove("d-none");
-    bodyRawPanel.classList.add("d-none");
+    setBodyMode("kv");
+    updateBodyVisibility();
 
     triggerEditor.setTriggers([]);
   };
@@ -700,6 +765,7 @@ export function setupActionEditor(
     const action = actions.find((a) => a.id === actionId);
     if (!action) return;
 
+    clearHttpImport();
     currentEditingId = action.id;
     setEditorMode("edit");
     editorTitle.textContent = `アクション編集: ${action.name}`;
@@ -758,25 +824,9 @@ export function setupActionEditor(
       }
     }
 
-    if (isSimpleKv) {
-      radioBodyKv.checked = true;
-      bodyMode = "kv";
-      bodyKvPanel.classList.remove("d-none");
-      bodyRawPanel.classList.add("d-none");
-    } else {
-      radioBodyRaw.checked = true;
-      bodyMode = "raw";
-      bodyKvPanel.classList.add("d-none");
-      bodyRawPanel.classList.remove("d-none");
-    }
-
+    setBodyMode(isSimpleKv ? "kv" : "raw");
     triggerEditor.setTriggers(action.triggers);
-
-    if (action.method === "GET") {
-      bodyContainer.classList.add("opacity-50");
-    } else {
-      bodyContainer.classList.remove("opacity-50");
-    }
+    updateBodyVisibility();
 
     container.scrollIntoView({ behavior: "smooth" });
   };
