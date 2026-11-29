@@ -48,6 +48,7 @@ export function parseHttpRequest(
   // Validate the URL shape without changing placeholders in the saved request.
   const sampleUrl = url
     .replace(/^\{\{[^{}]+\}\}/, "https://example.com")
+    .replace(/^(https?:\/\/[^/?#]+):\{\{[^{}]+\}\}(?=[/?#]|$)/i, "$1:1")
     .replace(/\{\{[^{}]+\}\}/g, "example.com");
   try {
     if (!/^https?:\/\//i.test(sampleUrl) || /\s/.test(sampleUrl)) throw new Error();
