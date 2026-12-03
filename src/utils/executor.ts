@@ -133,7 +133,10 @@ export async function executePreparedHttpRequest(
   }
 }
 
-function logExecutionResult(action: HttpAction, result: ExecutionResult): void {
+function logExecutionResult(
+  action: Pick<HttpAction, "name" | "method" | "url">,
+  result: ExecutionResult,
+): void {
   if (result.success) {
     logInfo(
       `✓ [${result.statusCode} ${result.statusText}] "${action.name}" を送信しました (${action.method} ${action.url})`,
@@ -153,28 +156,29 @@ function logExecutionResult(action: HttpAction, result: ExecutionResult): void {
   }
 }
 
-export async function executeHttpAction(
-  action: HttpAction,
-  pageContext: ExecutionPageContext = {},
-  inputValues: Record<string, string> = {},
+export async function executePreparedAction(
+  request: PreparedHttpRequest,
+  urlTemplate: string,
   executeRequest: PreparedRequestExecutor,
 ): Promise<ExecutionResult> {
-  const request = await prepareHttpRequest(action, pageContext, inputValues);
   let result: ExecutionResult;
 
   try {
     result = await executeRequest(request);
   } catch (err: unknown) {
     result = {
-      actionId: action.id,
-      actionName: action.name,
+      actionId: request.actionId,
+      actionName: request.actionName,
       success: false,
       error: err instanceof Error ? err.message : String(err),
       timestamp: new Date().toISOString(),
     };
   }
 
-  logExecutionResult(action, result);
+  logExecutionResult(
+    { name: request.actionName, method: request.method, url: urlTemplate },
+    result,
+  );
   return result;
 }
 

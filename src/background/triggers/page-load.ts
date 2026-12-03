@@ -35,9 +35,10 @@ export async function handlePageLoad(
       .filter((action) => matchesPageLoad(action.triggers, pageContext))
       .map(async (action) => {
         try {
-          if (action.inputs?.length) {
+          if (action.inputs?.length || action.confirmBeforeSend) {
+            const reason = action.confirmBeforeSend ? "送信前の確認あり" : "実行時入力あり";
             await logWarn(
-              `「${action.name}」のページ読み込みによる自動実行をスキップしました（実行時入力あり）`,
+              `「${action.name}」のページ読み込みによる自動実行をスキップしました（${reason}）`,
               "background",
             );
             return;
