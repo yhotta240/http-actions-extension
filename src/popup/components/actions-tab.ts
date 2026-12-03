@@ -211,6 +211,7 @@ async function getActiveTabContext(): Promise<ExecutionPageContext> {
   }
 
   return {
+    tabId: activeTab.id,
     url: activeTab.url,
     title: activeTab.title,
     domain,

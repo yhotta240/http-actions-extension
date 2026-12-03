@@ -7,6 +7,7 @@ import type {
 } from "../types/actions";
 import { validateActionInputDefinitions } from "./action-inputs";
 import { normalizeAction, type StoredHttpAction } from "./action-migration";
+import { isValidPageTextFields } from "./page-text-fields";
 import { ACTIONS_STORAGE_KEY, getVariables, VARIABLES_STORAGE_KEY } from "./storage";
 import { validateTriggers } from "./triggers";
 
@@ -175,6 +176,9 @@ function isHttpAction(value: unknown): value is StoredHttpAction {
     ) {
       return false;
     }
+  }
+  if (value.pageTextFields !== undefined && !isValidPageTextFields(value.pageTextFields)) {
+    return false;
   }
   return value.id.length > 0 && value.name.length > 0;
 }

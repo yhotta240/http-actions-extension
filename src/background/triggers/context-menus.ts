@@ -337,6 +337,7 @@ export async function handleContextMenuClick(
 
   // Build page context
   const pageContext: ExecutionPageContext = {
+    tabId: tab?.id,
     url: tab?.url || info.pageUrl || mediaContext?.pageUrl,
     title: tab?.title || "",
     selection: info.selectionText || "",

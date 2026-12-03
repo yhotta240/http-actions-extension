@@ -60,6 +60,12 @@ export function interpolateTemplate(
       value = page.audioUrl ?? "";
     } else if (key === "audio.directUrl") {
       value = page.audioDirectUrl ?? "";
+    } else if (
+      key.startsWith("page.") &&
+      page.textFields &&
+      Object.keys(page.textFields).includes(key.slice(5))
+    ) {
+      value = page.textFields[key.slice(5)];
     } else if (key.startsWith("var.")) {
       const varKey = key.slice(4);
       value = variables[varKey] ?? "";
