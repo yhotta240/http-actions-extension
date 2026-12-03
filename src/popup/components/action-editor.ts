@@ -1,6 +1,7 @@
-import type { ActionInput, HttpAction, HttpMethod } from "../../types/actions";
+import type { ActionInput, HttpAction, HttpMethod, PageTextField } from "../../types/actions";
 import { validateActionInputDefinitions } from "../../utils/action-inputs";
 import { parseHttpRequest } from "../../utils/http-request";
+import { isValidPageTextFields } from "../../utils/page-text-fields";
 import { getActions, getSecrets, getVariables, setActions } from "../../utils/storage";
 import { validateTriggers } from "../../utils/triggers";
 import { setupTriggerEditor } from "./trigger-editor";
@@ -125,6 +126,17 @@ export function setupActionEditor(
           </div>
         </details>
 
+        <details class="mb-3" id="page-text-section">
+          <summary class="small fw-semibold">ページから取得</summary>
+          <div class="d-flex justify-content-between align-items-center gap-2 mt-2 mb-1">
+            <small class="text-muted"><code>{{page.変数名}}</code> で参照します</small>
+            <button type="button" id="btn-add-page-text" class="btn btn-sm btn-outline-primary py-0 px-2">
+              <i class="bi bi-plus-lg" aria-hidden="true"></i> 項目追加
+            </button>
+          </div>
+          <div id="page-text-fields" class="d-flex flex-column gap-1"></div>
+        </details>
+
         <div id="action-triggers-container" class="mb-2"></div>
         <p id="trigger-input-warning" class="small text-warning-emphasis d-none">実行時入力があるため，ページ読み込みによる自動実行はスキップされます</p>
 
@@ -232,6 +244,8 @@ export function setupActionEditor(
   const actionInputSection = container.querySelector("#action-input-section") as HTMLDetailsElement;
   const actionInputsContainer = container.querySelector("#action-inputs-container") as HTMLElement;
   const btnAddActionInput = container.querySelector("#btn-add-action-input") as HTMLButtonElement;
+  const pageTextSection = container.querySelector("#page-text-section") as HTMLDetailsElement;
+  const pageTextRows = container.querySelector("#page-text-fields") as HTMLElement;
 
   const triggerInputWarning = container.querySelector("#trigger-input-warning") as HTMLElement;
   const triggerEditor = setupTriggerEditor(
@@ -314,6 +328,38 @@ export function setupActionEditor(
     updateTriggerInputWarning();
   };
 
+  const createPageTextRow = (field: PageTextField = { key: "", selector: "" }) => {
+    const row = document.createElement("div");
+    row.className = "input-group input-group-sm";
+    row.innerHTML = `
+      <input class="form-control font-monospace page-text-key" aria-label="変数名" placeholder="変数名" spellcheck="false">
+      <input class="form-control font-monospace page-text-selector" aria-label="CSSセレクタ" placeholder="例: article h1" spellcheck="false">
+      <button type="button" class="btn btn-outline-danger" aria-label="ページ取得項目を削除" title="削除">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>`;
+    (row.querySelector(".page-text-key") as HTMLInputElement).value = field.key;
+    (row.querySelector(".page-text-selector") as HTMLInputElement).value = field.selector;
+    row.querySelector("button")?.addEventListener("click", () => row.remove());
+    pageTextRows.append(row);
+    return row;
+  };
+
+  container.querySelector("#btn-add-page-text")?.addEventListener("click", () => {
+    createPageTextRow().querySelector("input")?.focus();
+  });
+
+  const getPageTextFields = (): PageTextField[] =>
+    Array.from(pageTextRows.children, (row) => ({
+      key: row.querySelector<HTMLInputElement>(".page-text-key")?.value.trim() ?? "",
+      selector: row.querySelector<HTMLInputElement>(".page-text-selector")?.value.trim() ?? "",
+    }));
+
+  const loadPageTextFields = (fields: PageTextField[] = []) => {
+    pageTextRows.replaceChildren();
+    for (const field of fields) createPageTextRow(field);
+    pageTextSection.open = fields.length > 0;
+  };
+
   const collectActionInputs = (): ActionInput[] => {
     const inputs: ActionInput[] = [];
     actionInputsContainer.querySelectorAll(".action-input-row").forEach((row) => {
@@ -374,7 +420,12 @@ export function setupActionEditor(
   ): void => {
     menu.replaceChildren();
 
-    appendVariableGroup(menu, "ページ情報", PAGE_VARIABLES);
+    appendVariableGroup(menu, "ページ情報", [
+      ...PAGE_VARIABLES,
+      ...getPageTextFields()
+        .filter(({ key, selector }) => isValidPageTextFields([{ key, selector }]))
+        .map(({ key }) => ({ template: `{{page.${key}}}`, label: `{{page.${key}}}` })),
+    ]);
     appendVariableGroup(
       menu,
       "Variables",
@@ -730,6 +781,7 @@ export function setupActionEditor(
     btnDuplicate.classList.add("d-none");
     form.reset();
     clearHttpImport();
+    loadPageTextFields();
 
     headersContainer.innerHTML = "";
     createHeaderRow("Content-Type", "application/json");
@@ -782,6 +834,7 @@ export function setupActionEditor(
     actionInputsContainer.innerHTML = "";
     for (const input of action.inputs ?? []) createActionInputRow(input);
     actionInputSection.open = (action.inputs?.length ?? 0) > 0;
+    loadPageTextFields(action.pageTextFields);
 
     // Load Headers
     headersContainer.innerHTML = "";
@@ -877,6 +930,12 @@ export function setupActionEditor(
     inputTimeoutMs.setCustomValidity("");
 
     const finalHeaders = collectHeaders();
+    const pageTextFields = getPageTextFields();
+    if (!isValidPageTextFields(pageTextFields)) {
+      pageTextSection.open = true;
+      alert("「ページから取得」には、重複や予約語のない変数名とCSSセレクタを入力してください");
+      return;
+    }
     const actionInputs = collectActionInputs();
     const actionInputValidation = validateActionInputDefinitions(actionInputs);
     if (!actionInputValidation.valid) {
@@ -926,6 +985,11 @@ export function setupActionEditor(
         } else {
           updatedAction.timeoutMs = timeoutMs;
         }
+        if (pageTextFields.length) {
+          updatedAction.pageTextFields = pageTextFields;
+        } else {
+          delete updatedAction.pageTextFields;
+        }
         actions[idx] = updatedAction;
       }
     } else {
@@ -940,6 +1004,7 @@ export function setupActionEditor(
         enabled: true,
         order: actions.length,
         ...(actionInputs.length === 0 ? {} : { inputs: actionInputs }),
+        ...(pageTextFields.length === 0 ? {} : { pageTextFields }),
         ...(timeoutMs === undefined ? {} : { timeoutMs }),
       };
       actions.push(newAction);

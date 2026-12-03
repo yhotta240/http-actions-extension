@@ -30,15 +30,23 @@ export interface HttpAction {
   body: string;
   timeoutMs?: number;
   inputs?: ActionInput[];
+  pageTextFields?: PageTextField[];
   triggers: ActionTrigger[];
   enabled: boolean;
   order: number;
+}
+
+export interface PageTextField {
+  key: string;
+  selector: string;
 }
 
 export type Variables = Record<string, string>;
 export type Secrets = Record<string, string>;
 
 export interface ExecutionPageContext {
+  tabId?: number;
+  textFields?: Record<string, string>;
   url?: string;
   title?: string;
   domain?: string;

@@ -24,6 +24,7 @@ export async function handlePageLoad(
   const tab = await chrome.tabs.get(details.tabId).catch(() => undefined);
   if (!tab || tab.url !== details.url) return;
   const pageContext: ExecutionPageContext = {
+    tabId: details.tabId,
     url: details.url,
     domain: url.hostname,
     title: tab.title,

@@ -5,6 +5,7 @@ import { logError } from "../../utils/logger";
 import { saveLatestExecutionResult } from "../../utils/response-storage";
 import { getActions } from "../../utils/storage";
 import { executePreparedRequestInOffscreen } from "./offscreen";
+import { readPageText } from "./page-text";
 import { failedExecutionResult } from "./result";
 export async function findActionById(actionId: string) {
   const actions = await getActions();
@@ -31,12 +32,23 @@ export async function executeActionById(
     );
   }
 
-  const result = await executeHttpAction(
-    action,
-    pageContext,
-    inputValues,
-    executePreparedRequestInOffscreen,
-  );
+  let result: ExecutionResult;
+  try {
+    if (action.pageTextFields?.length) {
+      const textFields = await readPageText(action.pageTextFields, pageContext);
+      pageContext = { ...pageContext, textFields };
+    }
+    result = await executeHttpAction(
+      action,
+      pageContext,
+      inputValues,
+      executePreparedRequestInOffscreen,
+    );
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "アクションの実行に失敗しました";
+    result = { ...failedExecutionResult(action.id, message), actionName: action.name };
+    await logError(`「${action.name}」: ${message}`, "background");
+  }
   await saveLatestExecutionResult(result).catch(() => {
     logError("最新レスポンスの一時保存に失敗しました", "background");
   });
