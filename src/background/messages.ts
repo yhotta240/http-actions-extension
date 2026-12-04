@@ -65,13 +65,13 @@ export const handleRuntimeMessage: Parameters<typeof chrome.runtime.onMessage.ad
   if (message?.type === "SUBMIT_EXECUTION_INPUT") {
     const requestId = typeof message.requestId === "string" ? message.requestId : "";
     const values = (message.values ?? {}) as Record<string, unknown>;
-    const pageOverrides = (message.pageOverrides ?? {}) as Record<string, unknown>;
+    const overrides = (message.overrides ?? {}) as Record<string, unknown>;
     if (!requestId) {
       sendResponse(failedExecutionResult("", "入力リクエストIDが指定されていません"));
       return false;
     }
 
-    submitExecutionInput(requestId, values, pageOverrides)
+    submitExecutionInput(requestId, values, overrides)
       .then(sendResponse)
       .catch((error: unknown) => {
         sendResponse(

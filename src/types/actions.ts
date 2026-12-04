@@ -85,5 +85,5 @@ export interface ExecutionPreview {
   url: string;
   headers: Record<string, string>;
   body?: string;
-  pageValues?: Record<string, string>;
+  usedVariables: Record<string, string>;
 }

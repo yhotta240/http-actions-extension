@@ -21,10 +21,11 @@ interface PendingInputRequest {
   pageContext: ExecutionPageContext;
   confirmBeforeSend?: boolean;
   prepared?: {
-    id: string;
+    preview: ExecutionPreview;
     request: PreparedHttpRequest;
     urlTemplate: string;
     pageValues?: Record<string, string>;
+    overrides: Record<string, string>;
   };
 }
 
@@ -105,11 +106,6 @@ async function getPendingInput(requestId: string): Promise<PendingInputRequest |
   return stored[key];
 }
 
-function previewOf(prepared: NonNullable<PendingInputRequest["prepared"]>): ExecutionPreview {
-  const { method, url, headers, body } = prepared.request;
-  return { id: prepared.id, method, url, headers, body, pageValues: prepared.pageValues };
-}
-
 export async function getExecutionInput(
   requestId: string,
 ): Promise<ExecutionInputPageData | { success: false; error: string }> {
@@ -124,20 +120,20 @@ export async function getExecutionInput(
     actionName: action.name,
     inputs: action.inputs ?? [],
     confirmBeforeSend: pending.confirmBeforeSend || action.confirmBeforeSend,
-    preview: pending.prepared && previewOf(pending.prepared),
+    preview: pending.prepared?.preview,
   };
 }
 export async function submitExecutionInput(
   requestId: string,
   values: Record<string, unknown>,
-  pageOverrides: Record<string, unknown> = {},
+  editedValues: Record<string, unknown> = {},
 ): Promise<ExecutionResult | { preview: ExecutionPreview }> {
   if (activeInputRequests.has(requestId)) {
     return failedExecutionResult("", "すでに処理を開始しています");
   }
   activeInputRequests.add(requestId);
   try {
-    return await processExecutionInput(requestId, values, pageOverrides);
+    return await processExecutionInput(requestId, values, editedValues);
   } finally {
     activeInputRequests.delete(requestId);
   }
@@ -146,7 +142,7 @@ export async function submitExecutionInput(
 async function processExecutionInput(
   requestId: string,
   values: Record<string, unknown>,
-  pageOverrides: Record<string, unknown>,
+  editedValues: Record<string, unknown>,
 ): Promise<ExecutionResult | { preview: ExecutionPreview }> {
   const pending = await getPendingInput(requestId);
   if (!pending) {
@@ -171,27 +167,57 @@ async function processExecutionInput(
   }
 
   if (pending.confirmBeforeSend || action.confirmBeforeSend || pending.prepared) {
-    const previousPageValues = pending.prepared?.pageValues;
-    const pageDraft =
-      previousPageValues &&
-      Object.fromEntries(
-        Object.entries(previousPageValues).map(([key, value]) => {
-          const override = pageOverrides[key];
-          return [key, typeof override === "string" ? override : value];
-        }),
-      );
-    const { request, pageValues } = await prepareAction(
+    const edited = new Map(Object.entries(editedValues));
+    const previous = new Map(Object.entries(pending.prepared?.overrides ?? {}));
+    const overrides = Object.fromEntries(
+      Object.keys(pending.prepared?.preview?.usedVariables ?? {}).flatMap((key) => {
+        if (Object.keys(inputValues).includes(key)) return [];
+        const incoming = edited.get(key);
+        const replace =
+          typeof incoming === "string" && (incoming !== "" || !key.startsWith("secret."));
+        const value = replace ? incoming : previous.get(key);
+        return typeof value === "string" ? [[key, value]] : [];
+      }),
+    );
+    const usedVariables = new Map<string, string>();
+    const passwords = new Set(
+      action.inputs?.filter(({ type }) => type === "password").map(({ key }) => key),
+    );
+    const { request, pageValues, previewFields } = await prepareAction(
       action,
       pending.pageContext,
       inputValues,
-      pageDraft,
+      pending.prepared?.pageValues,
+      {
+        overrides,
+        previewValue: (key, value) => {
+          const displayed = key.startsWith("secret.") || passwords.has(key) ? "****" : value;
+          usedVariables.set(key, displayed);
+          return displayed;
+        },
+      },
     );
+    if (!previewFields) {
+      return failedExecutionResult(action.id, "送信内容を準備できませんでした");
+    }
     if (!(await getPendingInput(requestId))) {
       return failedExecutionResult(action.id, "実行入力の有効期限が切れています");
     }
-    const prepared = { id: crypto.randomUUID(), request, urlTemplate: action.url, pageValues };
+    const preview: ExecutionPreview = {
+      id: crypto.randomUUID(),
+      method: request.method,
+      ...previewFields,
+      usedVariables: Object.fromEntries(usedVariables),
+    };
+    const prepared = {
+      preview,
+      request,
+      urlTemplate: action.url,
+      pageValues,
+      overrides,
+    };
     await setSessionStorage({ [pendingInputStorageKey(requestId)]: { ...pending, prepared } });
-    return { preview: previewOf(prepared) };
+    return { preview };
   }
 
   const result = await executeActionById(action.id, pending.pageContext, inputValues);
@@ -216,7 +242,7 @@ export async function confirmExecutionInput(
     if (!pending?.prepared) {
       return failedExecutionResult("", "送信確認の有効期限が切れています");
     }
-    if (pending.prepared.id !== previewId) {
+    if (pending.prepared.preview?.id !== previewId) {
       return failedExecutionResult("", "表示した送信内容が古くなっています");
     }
     await cancelExecutionInput(requestId);

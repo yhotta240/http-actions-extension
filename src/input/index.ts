@@ -69,12 +69,10 @@ function renderPreview(data: InputPageData, value: ExecutionPreview): void {
   submitButton.hidden = true;
   sendButton.hidden = false;
   cancelButton.textContent = "キャンセル";
-  const pageEntries = Object.entries(value.pageValues ?? {});
-  previewVariables.hidden = pageEntries.length === 0;
-  previewVariableText.textContent = pageEntries
-    .map(([key, text]) => `page.${key}: ${text}`)
-    .join("\n");
-  editButton.hidden = data.inputs.length === 0 && pageEntries.length === 0;
+  const entries = Object.entries(value.usedVariables);
+  previewVariables.hidden = entries.length === 0;
+  previewVariableText.textContent = entries.map(([key, text]) => `${key}: ${text}`).join("\n");
+  editButton.hidden = entries.length === 0;
   setMessage("", "success");
   title.focus();
 }
@@ -150,18 +148,35 @@ sendButton.addEventListener("click", async () => {
 
 editButton.addEventListener("click", () => {
   if (!shownPreview) return;
-  form.querySelectorAll(".page-variable").forEach((field) => {
+  const { data, value } = shownPreview;
+  form.querySelectorAll(".request-variable").forEach((field) => {
     field.remove();
   });
-  for (const [key, value] of Object.entries(shownPreview.value.pageValues ?? {})) {
+  const used = new Map(Object.entries(value.usedVariables));
+  const inputKeys = new Set(data.inputs.map(({ key }) => key));
+  for (const key of inputKeys) {
+    const field = document.getElementById(`action-input-${key}`)?.parentElement;
+    if (field) field.hidden = !used.has(key);
+  }
+  for (const [key, text] of used) {
+    if (inputKeys.has(key)) continue;
     const field = document.createElement("label");
-    field.className = "field page-variable";
-    field.textContent = `page.${key}`;
-    const editor = document.createElement("textarea");
-    editor.rows = 1;
-    editor.dataset.pageKey = key;
-    editor.value = value;
-    field.append(editor);
+    field.className = "field request-variable";
+    field.textContent = key;
+    if (key.startsWith("secret.")) {
+      const editor = document.createElement("input");
+      editor.type = "password";
+      editor.autocomplete = "off";
+      editor.dataset.overrideKey = key;
+      editor.placeholder = "上書きする値（空欄なら維持）";
+      field.append(editor);
+    } else {
+      const editor = document.createElement("textarea");
+      editor.rows = 1;
+      editor.dataset.overrideKey = key;
+      editor.value = text;
+      field.append(editor);
+    }
     form.append(field);
   }
   title.textContent = "変数を編集";
@@ -175,7 +190,7 @@ editButton.addEventListener("click", () => {
   submitButton.textContent = "確認へ";
   cancelButton.textContent = "戻る";
   setMessage("", "success");
-  form.querySelector<HTMLElement>("input, textarea")?.focus();
+  form.querySelector<HTMLElement>(".field:not([hidden]) :is(input, textarea)")?.focus();
 });
 
 function renderInputs(data: InputPageData): void {
@@ -220,18 +235,18 @@ function renderInputs(data: InputPageData): void {
       values[input.key] = element?.value ?? "";
     }
 
-    const pageOverrides = Object.fromEntries(
-      Array.from(form.querySelectorAll<HTMLTextAreaElement>("[data-page-key]"), (editor) => [
-        editor.dataset.pageKey ?? "",
-        editor.value,
-      ]),
+    const overrides = Object.fromEntries(
+      Array.from(
+        form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("[data-override-key]"),
+        (editor) => [editor.dataset.overrideKey ?? "", editor.value],
+      ),
     );
     try {
       const result = await sendMessage<ExecutionResult | { preview: ExecutionPreview }>({
         type: "SUBMIT_EXECUTION_INPUT",
         requestId,
         values,
-        pageOverrides,
+        overrides,
       });
       if ("preview" in result) {
         for (const input of data.inputs) {

@@ -4,6 +4,7 @@ import {
   executePreparedAction,
   type PreparedHttpRequest,
   prepareHttpRequest,
+  type RequestTemplateOptions,
   showExecutionNotification,
 } from "../../utils/executor";
 import { logError } from "../../utils/logger";
@@ -22,13 +23,19 @@ export async function prepareAction(
   pageContext: ExecutionPageContext,
   inputValues: Record<string, string>,
   pageValues?: Record<string, string>,
+  templateOptions?: RequestTemplateOptions,
 ) {
   let textFields = pageValues;
   if (!textFields && action.pageTextFields?.length) {
     textFields = await readPageText(action.pageTextFields, pageContext);
   }
-  const request = await prepareHttpRequest(action, { ...pageContext, textFields }, inputValues);
-  return { request, pageValues: textFields };
+  const prepared = await prepareHttpRequest(
+    action,
+    { ...pageContext, textFields },
+    inputValues,
+    templateOptions,
+  );
+  return { ...prepared, pageValues: textFields };
 }
 
 export async function sendPreparedAction(request: PreparedHttpRequest, urlTemplate: string) {
