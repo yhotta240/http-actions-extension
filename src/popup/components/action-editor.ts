@@ -105,46 +105,6 @@ export function setupActionEditor(
           </div>
         </div>
 
-        <div class="form-check mb-2">
-          <input type="checkbox" class="form-check-input" id="action-confirm-before-send">
-          <label class="form-check-label small fw-semibold" for="action-confirm-before-send">送信前に確認する</label>
-        </div>
-
-        <details class="mb-2" id="action-timeout-section">
-          <summary class="small fw-semibold">リクエストタイムアウト (ms)</summary>
-          <div class="mt-2">
-            <input type="number" class="form-control form-control-sm" id="action-timeout-ms" min="1" step="1" inputmode="numeric" placeholder="空欄 = 制限なし" />
-            <small class="text-muted">空欄の場合，拡張機能側ではタイムアウトしません</small>
-          </div>
-        </details>
-
-        <details class="mb-3 pt-2" id="action-input-section">
-          <summary class="small fw-semibold">実行時入力</summary>
-          <div class="mt-2">
-            <div class="d-flex justify-content-between align-items-center mb-1">
-              <div class="small text-muted"><code>{{userId}}</code>のようにURL・Header・Bodyで参照します</div>
-              <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 small" id="btn-add-action-input">
-                <i class="bi bi-plus-lg"></i> 項目追加
-              </button>
-            </div>
-            <div id="action-inputs-container" class="d-flex flex-column gap-1"></div>
-          </div>
-        </details>
-
-        <details class="mb-3" id="page-text-section">
-          <summary class="small fw-semibold">ページから取得</summary>
-          <div class="d-flex justify-content-between align-items-center gap-2 mt-2 mb-1">
-            <small class="text-muted"><code>{{page.変数名}}</code> で参照します</small>
-            <button type="button" id="btn-add-page-text" class="btn btn-sm btn-outline-primary py-0 px-2">
-              <i class="bi bi-plus-lg" aria-hidden="true"></i> 項目追加
-            </button>
-          </div>
-          <div id="page-text-fields" class="d-flex flex-column gap-1"></div>
-        </details>
-
-        <div id="action-triggers-container" class="mb-2"></div>
-        <p id="trigger-input-warning" class="small text-warning-emphasis d-none">実行時入力があるため，ページ読み込みによる自動実行はスキップされます</p>
-
         <!-- Headers Key-Value -->
         <div class="mb-3 pt-2">
           <div class="d-flex justify-content-between align-items-center mb-1">
@@ -175,40 +135,75 @@ export function setupActionEditor(
         <div class="mb-2 pt-2" id="body-container">
           <div class="d-flex justify-content-between align-items-center mb-1">
             <label class="form-label small mb-0 fw-semibold">Body</label>
-            <div class="btn-group btn-group-sm" role="group">
-              <input type="radio" class="btn-check" name="body-mode-radio" id="mode-body-kv" autocomplete="off" checked>
-              <label class="btn btn-outline-secondary py-0 px-2" for="mode-body-kv">JSON (KV)</label>
+            <div class="d-flex align-items-center gap-1">
+              <div class="btn-group btn-group-sm" role="group" aria-label="Bodyの入力形式">
+                <input type="radio" class="btn-check" name="body-mode-radio" id="mode-body-kv" autocomplete="off" checked>
+                <label class="btn btn-outline-secondary py-0 px-2" for="mode-body-kv">JSON (KV)</label>
 
-              <input type="radio" class="btn-check" name="body-mode-radio" id="mode-body-raw" autocomplete="off">
-              <label class="btn btn-outline-secondary py-0 px-2" for="mode-body-raw">Raw</label>
-            </div>
-          </div>
-
-          <!-- KV Mode -->
-          <div id="body-kv-panel" class="mb-2">
-            <div class="d-flex justify-content-between align-items-center mb-1">
-              <small class="text-muted">自動でJSONオブジェクトに変換されます</small>
+                <input type="radio" class="btn-check" name="body-mode-radio" id="mode-body-raw" autocomplete="off">
+                <label class="btn btn-outline-secondary py-0 px-2" for="mode-body-raw">Raw</label>
+              </div>
               <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 small" id="btn-add-body-kv-row">
                 <i class="bi bi-plus-lg"></i> 項目追加
               </button>
-            </div>
-            <div id="body-kv-rows-container" class="d-flex flex-column gap-1"></div>
-          </div>
-
-          <!-- Raw Mode -->
-          <div id="body-raw-panel" class="d-none mb-2">
-            <div class="d-flex justify-content-between align-items-center mb-1">
-              <small class="text-muted">生のJSONやテキスト</small>
-              <div class="dropdown dropup">
+              <div class="dropdown dropup d-none" id="body-raw-tools">
                 <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 small dropdown-toggle variable-menu-toggle" id="btn-insert-body-variable" data-bs-toggle="dropdown" aria-expanded="false">
                   変数を挿入
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end small variable-menu"></ul>
               </div>
             </div>
+          </div>
+
+          <!-- KV Mode -->
+          <div id="body-kv-panel" class="mb-2">
+            <div id="body-kv-rows-container" class="d-flex flex-column gap-1"></div>
+          </div>
+
+          <!-- Raw Mode -->
+          <div id="body-raw-panel" class="d-none mb-2">
             <textarea class="form-control form-control-sm font-monospace" id="action-body-raw" rows="4" placeholder='{\n  "text": "{{page.selection}}",\n  "url": "{{page.url}}"\n}'></textarea>
           </div>
         </div>
+
+        <details class="mt-3 mb-2 border-top pt-3" id="action-options">
+          <summary class="py-1 fw-bold text-body-emphasis">オプション</summary>
+
+          <div class="form-check mt-2 mb-3">
+            <input type="checkbox" class="form-check-input" id="action-confirm-before-send">
+            <label class="form-check-label small fw-semibold" for="action-confirm-before-send">送信前に確認する</label>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold mb-1" for="action-timeout-ms">リクエストタイムアウト (ms)</label>
+            <input type="number" class="form-control form-control-sm" id="action-timeout-ms" min="1" step="1" inputmode="numeric" placeholder="空欄 = 制限なし" />
+          </div>
+
+          <div class="mb-3">
+            <div class="small fw-semibold mb-1">実行時入力</div>
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <div class="small text-muted"><code>{{userId}}</code>で参照</div>
+              <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 small" id="btn-add-action-input">
+                <i class="bi bi-plus-lg"></i> 項目追加
+              </button>
+            </div>
+            <div id="action-inputs-container" class="d-flex flex-column gap-1"></div>
+          </div>
+
+          <div class="mb-3">
+            <div class="small fw-semibold mb-1">ページから取得</div>
+            <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+              <small class="text-muted"><code>{{page.変数名}}</code> で参照</small>
+              <button type="button" id="btn-add-page-text" class="btn btn-sm btn-outline-primary py-0 px-2">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i> 項目追加
+              </button>
+            </div>
+            <div id="page-text-fields" class="d-flex flex-column gap-1"></div>
+          </div>
+
+          <div id="action-triggers-container" class="mb-2"></div>
+          <p id="trigger-input-warning" class="small text-warning-emphasis d-none">実行時入力があるため，ページ読み込みによる自動実行はスキップされます</p>
+        </details>
 
         <div class="d-flex justify-content-between align-items-center mt-3">
           <div class="d-flex gap-2">
@@ -245,14 +240,12 @@ export function setupActionEditor(
   const selectMethod = container.querySelector("#action-method") as HTMLSelectElement;
   const inputUrl = container.querySelector("#action-url") as HTMLInputElement;
   const inputTimeoutMs = container.querySelector("#action-timeout-ms") as HTMLInputElement;
-  const timeoutSection = container.querySelector("#action-timeout-section") as HTMLDetailsElement;
+  const optionsSection = container.querySelector("#action-options") as HTMLDetailsElement;
   const confirmBeforeSend = container.querySelector(
     "#action-confirm-before-send",
   ) as HTMLInputElement;
-  const actionInputSection = container.querySelector("#action-input-section") as HTMLDetailsElement;
   const actionInputsContainer = container.querySelector("#action-inputs-container") as HTMLElement;
   const btnAddActionInput = container.querySelector("#btn-add-action-input") as HTMLButtonElement;
-  const pageTextSection = container.querySelector("#page-text-section") as HTMLDetailsElement;
   const pageTextRows = container.querySelector("#page-text-fields") as HTMLElement;
 
   const triggerInputWarning = container.querySelector("#trigger-input-warning") as HTMLElement;
@@ -298,13 +291,12 @@ export function setupActionEditor(
   const bodyRawPanel = container.querySelector("#body-raw-panel") as HTMLElement;
   const bodyKvRowsContainer = container.querySelector("#body-kv-rows-container") as HTMLElement;
   const btnAddBodyKvRow = container.querySelector("#btn-add-body-kv-row") as HTMLButtonElement;
+  const bodyRawTools = container.querySelector("#body-raw-tools") as HTMLElement;
   const inputBodyRaw = container.querySelector("#action-body-raw") as HTMLTextAreaElement;
   const btnInsertBodyVariable = container.querySelector(
     "#btn-insert-body-variable",
   ) as HTMLButtonElement;
-  const bodyRawVariableMenu = container.querySelector(
-    "#body-raw-panel .variable-menu",
-  ) as HTMLUListElement;
+  const bodyRawVariableMenu = bodyRawTools.querySelector(".variable-menu") as HTMLUListElement;
 
   const createActionInputRow = (input: Partial<ActionInput> = {}) => {
     const row = document.createElement("div");
@@ -369,7 +361,6 @@ export function setupActionEditor(
   const loadPageTextFields = (fields: PageTextField[] = []) => {
     pageTextRows.replaceChildren();
     for (const field of fields) createPageTextRow(field);
-    pageTextSection.open = fields.length > 0;
   };
 
   const collectActionInputs = (): ActionInput[] => {
@@ -508,7 +499,6 @@ export function setupActionEditor(
   setupVariableMenu(btnInsertBodyVariable, bodyRawVariableMenu, inputBodyRaw);
 
   btnAddActionInput.addEventListener("click", () => {
-    actionInputSection.open = true;
     createActionInputRow();
   });
 
@@ -542,6 +532,8 @@ export function setupActionEditor(
     radioBodyRaw.checked = mode === "raw";
     bodyKvPanel.classList.toggle("d-none", mode !== "kv");
     bodyRawPanel.classList.toggle("d-none", mode !== "raw");
+    btnAddBodyKvRow.classList.toggle("d-none", mode !== "kv");
+    bodyRawTools.classList.toggle("d-none", mode !== "raw");
   };
 
   // Sync functions
@@ -799,8 +791,7 @@ export function setupActionEditor(
     createHeaderRow("Content-Type", "application/json");
 
     actionInputsContainer.innerHTML = "";
-    timeoutSection.open = false;
-    actionInputSection.open = false;
+    optionsSection.open = false;
 
     bodyKvRowsContainer.innerHTML = "";
     createBodyKvRow("text", "{{page.selection}}");
@@ -832,7 +823,7 @@ export function setupActionEditor(
     clearHttpImport();
     currentEditingId = action.id;
     setEditorMode("edit");
-    editorTitle.textContent = `アクション編集: ${action.name}`;
+    editorTitle.textContent = action.name;
     btnCancelEdit.classList.remove("d-none");
     btnDelete.classList.remove("d-none");
     btnDuplicate.classList.remove("d-none");
@@ -841,12 +832,11 @@ export function setupActionEditor(
     selectMethod.value = action.method;
     inputUrl.value = action.url;
     inputTimeoutMs.value = action.timeoutMs === undefined ? "" : String(action.timeoutMs);
-    timeoutSection.open = action.timeoutMs !== undefined;
+    optionsSection.open = false;
     confirmBeforeSend.checked = action.confirmBeforeSend === true;
 
     actionInputsContainer.innerHTML = "";
     for (const input of action.inputs ?? []) createActionInputRow(input);
-    actionInputSection.open = (action.inputs?.length ?? 0) > 0;
     loadPageTextFields(action.pageTextFields);
 
     // Load Headers
@@ -930,12 +920,21 @@ export function setupActionEditor(
   // ----------------
   // Form Submit
   // ----------------
+  optionsSection.addEventListener(
+    "invalid",
+    () => {
+      optionsSection.open = true;
+    },
+    true,
+  );
+
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
 
     const timeoutText = inputTimeoutMs.value.trim();
     const timeoutMs = timeoutText ? Number(timeoutText) : undefined;
     if (timeoutMs !== undefined && (!Number.isInteger(timeoutMs) || timeoutMs <= 0)) {
+      optionsSection.open = true;
       inputTimeoutMs.setCustomValidity("1以上の整数を入力してください");
       inputTimeoutMs.reportValidity();
       return;
@@ -945,13 +944,14 @@ export function setupActionEditor(
     const finalHeaders = collectHeaders();
     const pageTextFields = getPageTextFields();
     if (!isValidPageTextFields(pageTextFields)) {
-      pageTextSection.open = true;
+      optionsSection.open = true;
       alert("「ページから取得」には、重複や予約語のない変数名とCSSセレクタを入力してください");
       return;
     }
     const actionInputs = collectActionInputs();
     const actionInputValidation = validateActionInputDefinitions(actionInputs);
     if (!actionInputValidation.valid) {
+      optionsSection.open = true;
       alert(actionInputValidation.error);
       return;
     }
@@ -970,6 +970,7 @@ export function setupActionEditor(
     const triggers = triggerEditor.getTriggers();
     const triggerValidation = validateTriggers(triggers);
     if (!triggerValidation.valid) {
+      optionsSection.open = true;
       alert(triggerValidation.error);
       return;
     }
