@@ -16,6 +16,7 @@ import { failedExecutionResult } from "./result";
 
 const INPUT_PAGE_PATH = "input.html";
 const PENDING_INPUT_KEY_PREFIX = "pending-input:";
+const INPUT_WINDOW_KEY_PREFIX = "input-window:";
 interface PendingInputRequest {
   actionId: string;
   pageContext: ExecutionPageContext;
@@ -67,8 +68,12 @@ async function openExecutionInputPage(
       width: 460,
       height: 560,
     });
-    if (inputWindow?.id !== undefined) {
-      await rememberExecutionWindow(inputWindow.id);
+    const windowId = inputWindow?.id;
+    if (windowId !== undefined) {
+      await rememberExecutionWindow(windowId);
+      await setSessionStorage({ [`${INPUT_WINDOW_KEY_PREFIX}${windowId}`]: requestId });
+      // The window may have closed before its request ID was recorded.
+      await chrome.windows.get(windowId).catch(() => cancelInputForWindow(windowId));
     }
   } catch (error: unknown) {
     await removeSessionStorage(pendingInputStorageKey(requestId)).catch(() => undefined);
@@ -254,4 +259,12 @@ export async function confirmExecutionInput(
 
 export function cancelExecutionInput(requestId: string): Promise<void> {
   return removeSessionStorage(pendingInputStorageKey(requestId));
+}
+
+export async function cancelInputForWindow(windowId: number): Promise<void> {
+  const key = `${INPUT_WINDOW_KEY_PREFIX}${windowId}`;
+  const { [key]: requestId } = await getSessionStorage<Record<string, string>>(key);
+  if (requestId) {
+    await removeSessionStorage([key, pendingInputStorageKey(requestId)]);
+  }
 }

@@ -1,6 +1,7 @@
 import { EXECUTION_NOTIFICATION_ID } from "../utils/executor";
 import { logError, logInfo } from "../utils/logger";
 import { ACTIONS_STORAGE_KEY } from "../utils/storage";
+import { cancelInputForWindow } from "./execution/input";
 import { clearMediaRequestCandidates, registerMediaRequestTracking } from "./media-requests";
 import { handleRuntimeMessage } from "./messages";
 import { handleContextMenuClick, updateContextMenus } from "./triggers/context-menus";
@@ -28,8 +29,10 @@ chrome.runtime.onStartup?.addListener(async () => {
   await updateContextMenus();
 });
 
-chrome.windows.onRemoved?.addListener((windowId) => {
-  void forgetExecutionWindow(windowId).catch(() => undefined);
+chrome.windows.onRemoved?.addListener(async (windowId) => {
+  await Promise.all([forgetExecutionWindow(windowId), cancelInputForWindow(windowId)]).catch(
+    () => undefined,
+  );
 });
 
 // Watch for changes in actions or enabled status to update menus

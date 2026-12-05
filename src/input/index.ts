@@ -117,13 +117,6 @@ cancelButton.addEventListener("click", async () => {
   }
 });
 
-window.addEventListener("pagehide", () => {
-  if (requestId)
-    void chrome.runtime
-      .sendMessage({ type: "CANCEL_EXECUTION_INPUT", requestId })
-      .catch(() => undefined);
-});
-
 sendButton.addEventListener("click", async () => {
   if (!shownPreview || sendButton.disabled) return;
   sendButton.disabled = true;
