@@ -30,6 +30,12 @@ body {
   word-break: break-word;
 }
 
+#action-options {
+  margin-block-start: 1rem;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--bs-border-color);
+}
+
 @media (min-width: 768px) {
   html {
     font-size: 1rem !important;
@@ -37,7 +43,24 @@ body {
   }
 
   .container-md {
-    max-width: 720px !important;
+    max-width: 72rem !important;
+  }
+
+  #action-form:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    column-gap: 1.5rem;
+    align-items: start;
+  }
+
+  #action-options {
+    margin-block-start: 0;
+    padding-block-start: 0;
+    border-block-start: 0;
+  }
+
+  .action-editor-buttons {
+    grid-column: 1 / -1;
   }
 
   i {

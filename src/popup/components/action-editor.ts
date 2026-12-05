@@ -83,90 +83,92 @@ export function setupActionEditor(
       </form>
 
       <form id="action-form">
-        <div class="mb-2">
-          <label class="form-label small mb-1 fw-semibold">名前 (Name)</label>
-          <input type="text" class="form-control form-control-sm" id="action-name" placeholder="例: URLを保存" required />
-        </div>
-
-        <div class="row g-2 mb-2">
-          <div class="col-3">
-            <label class="form-label small mb-1 fw-semibold">Method</label>
-            <select class="form-select form-select-sm" id="action-method">
-              <option value="GET">GET</option>
-              <option value="POST" selected>POST</option>
-              <option value="PUT">PUT</option>
-              <option value="PATCH">PATCH</option>
-              <option value="DELETE">DELETE</option>
-            </select>
+        <div>
+          <div class="mb-2">
+            <label class="form-label small mb-1 fw-semibold">名前</label>
+            <input type="text" class="form-control form-control-sm" id="action-name" placeholder="例: URLを保存" required />
           </div>
-          <div class="col-9">
-            <label class="form-label small mb-1 fw-semibold">URL (変数展開可)</label>
-            <input type="text" class="form-control form-control-sm font-monospace" id="action-url" placeholder="https://api.example.com/save" required />
-          </div>
-        </div>
 
-        <!-- Headers Key-Value -->
-        <div class="mb-3 pt-2">
-          <div class="d-flex justify-content-between align-items-center mb-1">
-            <label class="form-label small mb-0 fw-semibold">Headers</label>
-            <div class="d-flex gap-1">
-              <div class="dropdown">
-                <button class="btn btn-outline-secondary btn-sm py-0 px-2 dropdown-toggle small" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                  + 定番プリセット
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end small">
-                  <li><a class="dropdown-item header-preset" href="#" data-key="Content-Type" data-val="application/json">Content-Type: application/json</a></li>
-                  <li><a class="dropdown-item header-preset" href="#" data-key="Authorization" data-val="Bearer {{secret.token}}">Authorization: Bearer {{secret.token}}</a></li>
-                  <li><a class="dropdown-item header-preset" href="#" data-key="Accept" data-val="application/json">Accept: application/json</a></li>
-                </ul>
-              </div>
-              <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 small" id="btn-add-header-row">
-                <i class="bi bi-plus-lg"></i> 行追加
-              </button>
+          <div class="row g-2 mb-2">
+            <div class="col-3">
+              <label class="form-label small mb-1 fw-semibold">Method</label>
+              <select class="form-select form-select-sm" id="action-method">
+                <option value="GET">GET</option>
+                <option value="POST" selected>POST</option>
+                <option value="PUT">PUT</option>
+                <option value="PATCH">PATCH</option>
+                <option value="DELETE">DELETE</option>
+              </select>
             </div>
-          </div>
-          <datalist id="common-headers-list">
-            ${COMMON_HEADERS.map((h) => `<option value="${h}"></option>`).join("")}
-          </datalist>
-          <div id="headers-rows-container" class="d-flex flex-column gap-1"></div>
-        </div>
-
-        <!-- Body Section -->
-        <div class="mb-2 pt-2" id="body-container">
-          <div class="d-flex justify-content-between align-items-center mb-1">
-            <label class="form-label small mb-0 fw-semibold">Body</label>
-            <div class="d-flex align-items-center gap-1">
-              <div class="btn-group btn-group-sm" role="group" aria-label="Bodyの入力形式">
-                <input type="radio" class="btn-check" name="body-mode-radio" id="mode-body-kv" autocomplete="off" checked>
-                <label class="btn btn-outline-secondary py-0 px-2" for="mode-body-kv">JSON (KV)</label>
-
-                <input type="radio" class="btn-check" name="body-mode-radio" id="mode-body-raw" autocomplete="off">
-                <label class="btn btn-outline-secondary py-0 px-2" for="mode-body-raw">Raw</label>
-              </div>
-              <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 small" id="btn-add-body-kv-row">
-                <i class="bi bi-plus-lg"></i> 項目追加
-              </button>
-              <div class="dropdown dropup d-none" id="body-raw-tools">
-                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 small dropdown-toggle variable-menu-toggle" id="btn-insert-body-variable" data-bs-toggle="dropdown" aria-expanded="false">
-                  変数を挿入
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end small variable-menu"></ul>
-              </div>
+            <div class="col-9">
+              <label class="form-label small mb-1 fw-semibold">URL</label>
+              <input type="text" class="form-control form-control-sm font-monospace" id="action-url" placeholder="https://api.example.com/save" required />
             </div>
           </div>
 
-          <!-- KV Mode -->
-          <div id="body-kv-panel" class="mb-2">
-            <div id="body-kv-rows-container" class="d-flex flex-column gap-1"></div>
+          <!-- Headers Key-Value -->
+          <div class="mb-3 pt-2">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label class="form-label small mb-0 fw-semibold">Headers</label>
+              <div class="d-flex gap-1">
+                <div class="dropdown">
+                  <button class="btn btn-outline-secondary btn-sm py-0 px-2 dropdown-toggle small" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    + 定番プリセット
+                  </button>
+                  <ul class="dropdown-menu dropdown-menu-end small">
+                    <li><a class="dropdown-item header-preset" href="#" data-key="Content-Type" data-val="application/json">Content-Type: application/json</a></li>
+                    <li><a class="dropdown-item header-preset" href="#" data-key="Authorization" data-val="Bearer {{secret.token}}">Authorization: Bearer {{secret.token}}</a></li>
+                    <li><a class="dropdown-item header-preset" href="#" data-key="Accept" data-val="application/json">Accept: application/json</a></li>
+                  </ul>
+                </div>
+                <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 small" id="btn-add-header-row">
+                  <i class="bi bi-plus-lg"></i> 行追加
+                </button>
+              </div>
+            </div>
+            <datalist id="common-headers-list">
+              ${COMMON_HEADERS.map((h) => `<option value="${h}"></option>`).join("")}
+            </datalist>
+            <div id="headers-rows-container" class="d-flex flex-column gap-1"></div>
           </div>
 
-          <!-- Raw Mode -->
-          <div id="body-raw-panel" class="d-none mb-2">
-            <textarea class="form-control form-control-sm font-monospace" id="action-body-raw" rows="4" placeholder='{\n  "text": "{{page.selection}}",\n  "url": "{{page.url}}"\n}'></textarea>
+          <!-- Body Section -->
+          <div class="mb-2 pt-2" id="body-container">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label class="form-label small mb-0 fw-semibold">Body</label>
+              <div class="d-flex align-items-center gap-1">
+                <div class="btn-group btn-group-sm" role="group" aria-label="Bodyの入力形式">
+                  <input type="radio" class="btn-check" name="body-mode-radio" id="mode-body-kv" autocomplete="off" checked>
+                  <label class="btn btn-outline-secondary py-0 px-2" for="mode-body-kv">JSON (KV)</label>
+
+                  <input type="radio" class="btn-check" name="body-mode-radio" id="mode-body-raw" autocomplete="off">
+                  <label class="btn btn-outline-secondary py-0 px-2" for="mode-body-raw">Raw</label>
+                </div>
+                <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 small" id="btn-add-body-kv-row">
+                  <i class="bi bi-plus-lg"></i> 項目追加
+                </button>
+                <div class="dropdown dropup d-none" id="body-raw-tools">
+                  <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 small dropdown-toggle variable-menu-toggle" id="btn-insert-body-variable" data-bs-toggle="dropdown" aria-expanded="false">
+                    変数を挿入
+                  </button>
+                  <ul class="dropdown-menu dropdown-menu-end small variable-menu"></ul>
+                </div>
+              </div>
+            </div>
+
+            <!-- KV Mode -->
+            <div id="body-kv-panel" class="mb-2">
+              <div id="body-kv-rows-container" class="d-flex flex-column gap-1"></div>
+            </div>
+
+            <!-- Raw Mode -->
+            <div id="body-raw-panel" class="d-none mb-2">
+              <textarea class="form-control form-control-sm font-monospace" id="action-body-raw" rows="4" placeholder='{\n  "text": "{{page.selection}}",\n  "url": "{{page.url}}"\n}'></textarea>
+            </div>
           </div>
         </div>
 
-        <details class="mt-3 mb-2 border-top pt-3" id="action-options">
+        <details class="mb-2" id="action-options">
           <summary class="py-1 fw-bold text-body-emphasis">オプション</summary>
 
           <div class="form-check mt-2 mb-3">
@@ -174,16 +176,18 @@ export function setupActionEditor(
             <label class="form-check-label small fw-semibold" for="action-confirm-before-send">送信前に確認する</label>
           </div>
 
-          <div class="mb-3">
-            <label class="form-label small fw-semibold mb-1" for="action-timeout-ms">リクエストタイムアウト (ms)</label>
-            <input type="number" class="form-control form-control-sm" id="action-timeout-ms" min="1" step="1" inputmode="numeric" placeholder="空欄 = 制限なし" />
+          <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+            <label class="form-label small fw-semibold mb-0" for="action-timeout-ms">リクエストタイムアウト (ms)</label>
+            <input type="number" class="form-control form-control-sm w-50" id="action-timeout-ms" min="1" step="1" inputmode="numeric" placeholder="空欄 = 制限なし" />
           </div>
 
           <div class="mb-3">
-            <div class="small fw-semibold mb-1">実行時入力</div>
-            <div class="d-flex justify-content-between align-items-center mb-1">
-              <div class="small text-muted"><code>{{userId}}</code>で参照</div>
-              <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 small" id="btn-add-action-input">
+            <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+              <div class="small">
+                <span class="fw-semibold me-2">実行時入力</span>
+                <span class="text-muted"><code>{{userId}}</code>で参照</span>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 flex-shrink-0" id="btn-add-action-input">
                 <i class="bi bi-plus-lg"></i> 項目追加
               </button>
             </div>
@@ -191,10 +195,12 @@ export function setupActionEditor(
           </div>
 
           <div class="mb-3">
-            <div class="small fw-semibold mb-1">ページから取得</div>
             <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
-              <small class="text-muted"><code>{{page.変数名}}</code> で参照</small>
-              <button type="button" id="btn-add-page-text" class="btn btn-sm btn-outline-primary py-0 px-2">
+              <div class="small">
+                <span class="fw-semibold me-2">ページから取得</span>
+                <span class="text-muted"><code>{{page.変数名}}</code> で参照</span>
+              </div>
+              <button type="button" id="btn-add-page-text" class="btn btn-sm btn-outline-primary py-0 px-2 flex-shrink-0">
                 <i class="bi bi-plus-lg" aria-hidden="true"></i> 項目追加
               </button>
             </div>
@@ -205,7 +211,7 @@ export function setupActionEditor(
           <p id="trigger-input-warning" class="small text-warning-emphasis d-none">実行時入力があるため，ページ読み込みによる自動実行はスキップされます</p>
         </details>
 
-        <div class="d-flex justify-content-between align-items-center mt-3">
+        <div class="action-editor-buttons d-flex justify-content-between align-items-center mt-3">
           <div class="d-flex gap-2">
             <button type="submit" class="btn btn-sm btn-primary" id="btn-save">
               <i class="bi bi-check-lg"></i> 保存
@@ -241,6 +247,10 @@ export function setupActionEditor(
   const inputUrl = container.querySelector("#action-url") as HTMLInputElement;
   const inputTimeoutMs = container.querySelector("#action-timeout-ms") as HTMLInputElement;
   const optionsSection = container.querySelector("#action-options") as HTMLDetailsElement;
+  const wideLayout = window.matchMedia("(min-width: 768px)");
+  wideLayout.addEventListener("change", ({ matches }) => {
+    optionsSection.open = matches;
+  });
   const confirmBeforeSend = container.querySelector(
     "#action-confirm-before-send",
   ) as HTMLInputElement;
@@ -791,7 +801,7 @@ export function setupActionEditor(
     createHeaderRow("Content-Type", "application/json");
 
     actionInputsContainer.innerHTML = "";
-    optionsSection.open = false;
+    optionsSection.open = wideLayout.matches;
 
     bodyKvRowsContainer.innerHTML = "";
     createBodyKvRow("text", "{{page.selection}}");
@@ -832,7 +842,7 @@ export function setupActionEditor(
     selectMethod.value = action.method;
     inputUrl.value = action.url;
     inputTimeoutMs.value = action.timeoutMs === undefined ? "" : String(action.timeoutMs);
-    optionsSection.open = false;
+    optionsSection.open = wideLayout.matches;
     confirmBeforeSend.checked = action.confirmBeforeSend === true;
 
     actionInputsContainer.innerHTML = "";
