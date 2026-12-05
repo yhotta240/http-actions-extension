@@ -31,9 +31,8 @@ export function interpolateTemplate(
 
   const { page = {}, variables = {}, secrets = {}, inputs = {} } = context;
 
-  // Regex matches {{key}} or {{ key }}
-  return template.replace(/\{\{\s*([\p{L}\p{N}_.-]+)\s*\}\}/gu, (_match, rawKey: string) => {
-    const key = rawKey.trim();
+  const placeholder = /\{\{\s*([\p{L}\p{N}_.-]+)(\s*\|\s*urlencode)?\s*\}\}/gu;
+  return template.replace(placeholder, (match, key: string, urlEncode?: string) => {
     let value = "";
 
     if (key === "page.selection") {
@@ -80,11 +79,12 @@ export function interpolateTemplate(
       value = inputs[key] ?? "";
     } else {
       // Unknown placeholder - leave unchanged or empty
-      return _match;
+      return match;
     }
 
     value = Object.getOwnPropertyDescriptor(options.overrides ?? {}, key)?.value ?? value;
     value = options.mapValue?.(key, value) ?? value;
+    if (urlEncode) value = encodeURIComponent(value);
     if (options.escapeJson) {
       return escapeJsonString(value);
     }
