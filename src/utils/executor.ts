@@ -19,6 +19,10 @@ export interface PreparedHttpRequest {
 }
 
 export type PreparedRequestExecutor = (request: PreparedHttpRequest) => Promise<ExecutionResult>;
+export interface RequestTemplateOptions {
+  overrides?: Record<string, string>;
+  previewValue?: (key: string, value: string) => string;
+}
 export const EXECUTION_NOTIFICATION_ID = "http-actions-execution-result";
 
 function normalizeTimeoutMs(value: unknown): number | undefined {
@@ -29,7 +33,8 @@ export async function prepareHttpRequest(
   action: HttpAction,
   pageContext: ExecutionPageContext = {},
   inputValues: Record<string, string> = {},
-): Promise<PreparedHttpRequest> {
+  templateOptions: RequestTemplateOptions = {},
+) {
   const variables = await getVariables();
   const secrets = await getSecrets();
 
@@ -40,32 +45,40 @@ export async function prepareHttpRequest(
     inputs: inputValues,
   };
 
-  const finalUrl = interpolateTemplate(action.url, templateContext);
-
-  // Headers
-  const finalHeaders: Record<string, string> = {};
-  for (const [key, val] of Object.entries(action.headers || {})) {
-    finalHeaders[key] = interpolateTemplate(val, templateContext);
+  function renderFields(options: Parameters<typeof interpolateTemplate>[2], escapeJson?: boolean) {
+    const url = interpolateTemplate(action.url, templateContext, options);
+    const headers: Record<string, string> = {};
+    for (const [key, value] of Object.entries(action.headers || {})) {
+      headers[key] = interpolateTemplate(value, templateContext, options);
+    }
+    const isJson =
+      escapeJson ??
+      Object.entries(headers).some(
+        ([key, value]) => key.toLowerCase() === "content-type" && /json/i.test(value),
+      );
+    let body: string | undefined;
+    if (action.method !== "GET") {
+      body = interpolateTemplate(action.body || "", templateContext, {
+        ...options,
+        escapeJson: isJson,
+      });
+    }
+    return { fields: { url, headers, body }, isJson };
   }
 
-  const isJson = Object.entries(finalHeaders).some(
-    ([key, val]) => key.toLowerCase() === "content-type" && /json/i.test(val),
-  );
-
-  // Body
-  let finalBody: string | undefined;
-  if (action.method !== "GET") {
-    finalBody = interpolateTemplate(action.body || "", templateContext, { escapeJson: isJson });
-  }
-
-  return {
+  const { overrides, previewValue } = templateOptions;
+  const { fields, isJson } = renderFields({ overrides });
+  const request: PreparedHttpRequest = {
+    ...fields,
     actionId: action.id,
     actionName: action.name,
     method: action.method,
-    url: finalUrl,
-    headers: finalHeaders,
-    body: action.method !== "GET" ? finalBody : undefined,
     timeoutMs: normalizeTimeoutMs(action.timeoutMs),
+  };
+  return {
+    request,
+    previewFields:
+      previewValue && renderFields({ overrides, mapValue: previewValue }, isJson).fields,
   };
 }
 
@@ -133,7 +146,10 @@ export async function executePreparedHttpRequest(
   }
 }
 
-function logExecutionResult(action: HttpAction, result: ExecutionResult): void {
+function logExecutionResult(
+  action: Pick<HttpAction, "name" | "method" | "url">,
+  result: ExecutionResult,
+): void {
   if (result.success) {
     logInfo(
       `✓ [${result.statusCode} ${result.statusText}] "${action.name}" を送信しました (${action.method} ${action.url})`,
@@ -153,28 +169,29 @@ function logExecutionResult(action: HttpAction, result: ExecutionResult): void {
   }
 }
 
-export async function executeHttpAction(
-  action: HttpAction,
-  pageContext: ExecutionPageContext = {},
-  inputValues: Record<string, string> = {},
+export async function executePreparedAction(
+  request: PreparedHttpRequest,
+  urlTemplate: string,
   executeRequest: PreparedRequestExecutor,
 ): Promise<ExecutionResult> {
-  const request = await prepareHttpRequest(action, pageContext, inputValues);
   let result: ExecutionResult;
 
   try {
     result = await executeRequest(request);
   } catch (err: unknown) {
     result = {
-      actionId: action.id,
-      actionName: action.name,
+      actionId: request.actionId,
+      actionName: request.actionName,
       success: false,
       error: err instanceof Error ? err.message : String(err),
       timestamp: new Date().toISOString(),
     };
   }
 
-  logExecutionResult(action, result);
+  logExecutionResult(
+    { name: request.actionName, method: request.method, url: urlTemplate },
+    result,
+  );
   return result;
 }
 

@@ -409,7 +409,9 @@ export function setupActionsTab(
           statusMsg.classList.remove("d-none");
           if ("inputRequired" in result) {
             statusMsg.className = "small text-info mt-1 border-top pt-1";
-            statusMsg.textContent = "実行入力画面を開きました";
+            statusMsg.textContent = result.confirmBeforeSend
+              ? "送信の確認ウィンドウを開きました"
+              : "実行入力画面を開きました";
           } else {
             const storedResult = await getLatestExecutionResult();
             renderExecutionResult(

@@ -105,6 +105,11 @@ export function setupActionEditor(
           </div>
         </div>
 
+        <div class="form-check mb-2">
+          <input type="checkbox" class="form-check-input" id="action-confirm-before-send">
+          <label class="form-check-label small fw-semibold" for="action-confirm-before-send">送信前に確認する</label>
+        </div>
+
         <details class="mb-2" id="action-timeout-section">
           <summary class="small fw-semibold">リクエストタイムアウト (ms)</summary>
           <div class="mt-2">
@@ -241,6 +246,9 @@ export function setupActionEditor(
   const inputUrl = container.querySelector("#action-url") as HTMLInputElement;
   const inputTimeoutMs = container.querySelector("#action-timeout-ms") as HTMLInputElement;
   const timeoutSection = container.querySelector("#action-timeout-section") as HTMLDetailsElement;
+  const confirmBeforeSend = container.querySelector(
+    "#action-confirm-before-send",
+  ) as HTMLInputElement;
   const actionInputSection = container.querySelector("#action-input-section") as HTMLDetailsElement;
   const actionInputsContainer = container.querySelector("#action-inputs-container") as HTMLElement;
   const btnAddActionInput = container.querySelector("#btn-add-action-input") as HTMLButtonElement;
@@ -257,9 +265,13 @@ export function setupActionEditor(
     const hasPageLoad = triggerEditor.getTriggers().some((trigger) => trigger.type === "pageLoad");
     triggerInputWarning.classList.toggle(
       "d-none",
-      !hasPageLoad || actionInputsContainer.children.length === 0,
+      !hasPageLoad || (!confirmBeforeSend.checked && actionInputsContainer.children.length === 0),
     );
+    triggerInputWarning.textContent = confirmBeforeSend.checked
+      ? "送信前の確認が有効なため，ページ読み込みによる自動実行はスキップされます"
+      : "実行時入力があるため，ページ読み込みによる自動実行はスキップされます";
   }
+  confirmBeforeSend.addEventListener("change", updateTriggerInputWarning);
 
   function setEditorMode(mode: "create" | "edit"): void {
     const isEditing = mode === "edit";
@@ -830,6 +842,7 @@ export function setupActionEditor(
     inputUrl.value = action.url;
     inputTimeoutMs.value = action.timeoutMs === undefined ? "" : String(action.timeoutMs);
     timeoutSection.open = action.timeoutMs !== undefined;
+    confirmBeforeSend.checked = action.confirmBeforeSend === true;
 
     actionInputsContainer.innerHTML = "";
     for (const input of action.inputs ?? []) createActionInputRow(input);
@@ -990,6 +1003,11 @@ export function setupActionEditor(
         } else {
           delete updatedAction.pageTextFields;
         }
+        if (confirmBeforeSend.checked) {
+          updatedAction.confirmBeforeSend = true;
+        } else {
+          delete updatedAction.confirmBeforeSend;
+        }
         actions[idx] = updatedAction;
       }
     } else {
@@ -1005,6 +1023,7 @@ export function setupActionEditor(
         order: actions.length,
         ...(actionInputs.length === 0 ? {} : { inputs: actionInputs }),
         ...(pageTextFields.length === 0 ? {} : { pageTextFields }),
+        ...(confirmBeforeSend.checked ? { confirmBeforeSend: true } : {}),
         ...(timeoutMs === undefined ? {} : { timeoutMs }),
       };
       actions.push(newAction);

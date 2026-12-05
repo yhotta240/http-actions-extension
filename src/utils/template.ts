@@ -21,7 +21,11 @@ export function escapeJsonString(str: string): string {
 export function interpolateTemplate(
   template: string,
   context: TemplateContext,
-  options: { escapeJson?: boolean } = {},
+  options: {
+    escapeJson?: boolean;
+    overrides?: Record<string, string>;
+    mapValue?: (key: string, value: string) => string;
+  } = {},
 ): string {
   if (!template) return "";
 
@@ -68,10 +72,10 @@ export function interpolateTemplate(
       value = page.textFields[key.slice(5)];
     } else if (key.startsWith("var.")) {
       const varKey = key.slice(4);
-      value = variables[varKey] ?? "";
+      value = Object.getOwnPropertyDescriptor(variables, varKey)?.value ?? "";
     } else if (key.startsWith("secret.")) {
       const secretKey = key.slice(7);
-      value = secrets[secretKey] ?? "";
+      value = Object.getOwnPropertyDescriptor(secrets, secretKey)?.value ?? "";
     } else if (Object.keys(inputs).includes(key)) {
       value = inputs[key] ?? "";
     } else {
@@ -79,6 +83,8 @@ export function interpolateTemplate(
       return _match;
     }
 
+    value = Object.getOwnPropertyDescriptor(options.overrides ?? {}, key)?.value ?? value;
+    value = options.mapValue?.(key, value) ?? value;
     if (options.escapeJson) {
       return escapeJsonString(value);
     }

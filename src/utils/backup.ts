@@ -180,6 +180,9 @@ function isHttpAction(value: unknown): value is StoredHttpAction {
   if (value.pageTextFields !== undefined && !isValidPageTextFields(value.pageTextFields)) {
     return false;
   }
+  if (value.confirmBeforeSend !== undefined && typeof value.confirmBeforeSend !== "boolean") {
+    return false;
+  }
   return value.id.length > 0 && value.name.length > 0;
 }
 

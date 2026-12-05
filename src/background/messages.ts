@@ -2,6 +2,7 @@ import type { ExecutionPageContext } from "../types/actions";
 import { logError } from "../utils/logger";
 import {
   cancelExecutionInput,
+  confirmExecutionInput,
   getExecutionInput,
   startActionById,
   submitExecutionInput,
@@ -64,12 +65,13 @@ export const handleRuntimeMessage: Parameters<typeof chrome.runtime.onMessage.ad
   if (message?.type === "SUBMIT_EXECUTION_INPUT") {
     const requestId = typeof message.requestId === "string" ? message.requestId : "";
     const values = (message.values ?? {}) as Record<string, unknown>;
+    const overrides = (message.overrides ?? {}) as Record<string, unknown>;
     if (!requestId) {
       sendResponse(failedExecutionResult("", "入力リクエストIDが指定されていません"));
       return false;
     }
 
-    submitExecutionInput(requestId, values)
+    submitExecutionInput(requestId, values, overrides)
       .then(sendResponse)
       .catch((error: unknown) => {
         sendResponse(
@@ -81,10 +83,30 @@ export const handleRuntimeMessage: Parameters<typeof chrome.runtime.onMessage.ad
 
   if (message?.type === "CANCEL_EXECUTION_INPUT") {
     const requestId = typeof message.requestId === "string" ? message.requestId : "";
-    if (requestId) {
-      cancelExecutionInput(requestId).catch(() => undefined);
-    }
-    return false;
+    void (async () => {
+      try {
+        if (requestId) await cancelExecutionInput(requestId);
+        sendResponse({ success: true });
+      } catch {
+        sendResponse({ success: false });
+      }
+    })();
+    return true;
+  }
+
+  if (message?.type === "CONFIRM_EXECUTION_INPUT") {
+    const requestId = typeof message.requestId === "string" ? message.requestId : "";
+    const previewId = typeof message.previewId === "string" ? message.previewId : "";
+    void (async () => {
+      try {
+        sendResponse(await confirmExecutionInput(requestId, previewId));
+      } catch (error) {
+        sendResponse(
+          failedExecutionResult("", error instanceof Error ? error.message : "送信に失敗しました"),
+        );
+      }
+    })();
+    return true;
   }
 
   if (message?.type === "REFRESH_MENUS") {

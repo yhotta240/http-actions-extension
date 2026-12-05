@@ -29,6 +29,7 @@ export interface HttpAction {
   headers: Record<string, string>;
   body: string;
   timeoutMs?: number;
+  confirmBeforeSend?: boolean;
   inputs?: ActionInput[];
   pageTextFields?: PageTextField[];
   triggers: ActionTrigger[];
@@ -75,4 +76,14 @@ export interface ExecutionInputRequired {
   inputRequired: true;
   requestId: string;
   actionName: string;
+  confirmBeforeSend?: boolean;
+}
+
+export interface ExecutionPreview {
+  id: string;
+  method: HttpMethod;
+  url: string;
+  headers: Record<string, string>;
+  body?: string;
+  usedVariables: Record<string, string>;
 }
