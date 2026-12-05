@@ -25,6 +25,7 @@ interface PendingInputRequest {
     preview: ExecutionPreview;
     request: PreparedHttpRequest;
     urlTemplate: string;
+    inputValues: Record<string, string>;
     pageValues?: Record<string, string>;
     overrides: Record<string, string>;
   };
@@ -37,6 +38,7 @@ interface ExecutionInputPageData {
   inputs: ActionInput[];
   confirmBeforeSend?: boolean;
   preview?: ExecutionPreview;
+  inputValues?: Record<string, string>;
 }
 
 type ExecuteActionResponse = ExecutionResult | ExecutionInputRequired;
@@ -126,6 +128,7 @@ export async function getExecutionInput(
     inputs: action.inputs ?? [],
     confirmBeforeSend: pending.confirmBeforeSend || action.confirmBeforeSend,
     preview: pending.prepared?.preview,
+    inputValues: pending.prepared?.inputValues,
   };
 }
 export async function submitExecutionInput(
@@ -218,6 +221,7 @@ async function processExecutionInput(
       preview,
       request,
       urlTemplate: action.url,
+      inputValues,
       pageValues,
       overrides,
     };

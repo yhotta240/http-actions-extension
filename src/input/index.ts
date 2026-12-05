@@ -5,6 +5,7 @@ interface InputPageData {
   actionId: string;
   actionName: string;
   inputs: ActionInput[];
+  inputValues?: Record<string, string>;
   confirmBeforeSend?: boolean;
   preview?: ExecutionPreview;
 }
@@ -204,6 +205,8 @@ function renderInputs(data: InputPageData): void {
     inputElement.id = inputId;
     inputElement.name = inputId;
     inputElement.type = input.type;
+    const previousValue = data.inputValues?.[input.key];
+    if (typeof previousValue === "string") inputElement.defaultValue = previousValue;
     inputElement.placeholder = `{{${input.key}}}`;
     inputElement.required = input.required;
     inputElement.autocomplete = "off";
