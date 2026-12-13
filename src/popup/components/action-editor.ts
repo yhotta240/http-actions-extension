@@ -817,7 +817,7 @@ export function setupActionEditor(
     setBodyMode("kv");
     updateBodyVisibility();
 
-    triggerEditor.setTriggers([]);
+    triggerEditor.setTriggers([{ type: "contextMenu", contexts: ["page"] }]);
   };
 
   btnCancelEdit.addEventListener("click", () => resetForm());
